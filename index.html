@@ -11,7 +11,7 @@
         canvas{display:block;}
         .overlay{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;text-align:center;overflow-y:auto;overflow-x:hidden;padding:20px 10px;}
         #shop,#game-over,#char-selection,#weapon-selection{display:none;}
-        #platform-selection{display:flex;background:radial-gradient(circle,#333 0%,#000 100%);}
+        #platform-selection{display:none;background:radial-gradient(circle,#333 0%,#000 100%);}
         #platform-selection h1{font-size:36px;margin-bottom:10px;text-shadow:4px 4px #000,0 0 30px #f1c40f;}
         #platform-selection .subtitle{font-size:22px;color:#888;margin-bottom:40px;}
         .platform-container{display:flex;gap:30px;flex-wrap:wrap;justify-content:center;}
@@ -118,14 +118,92 @@
         button{font-family:'Segoe UI',Arial,sans-serif;}
         @keyframes titanPulse{0%{box-shadow:0 0 0 0 rgba(255,0,85,.7);}70%{box-shadow:0 0 0 20px rgba(255,0,85,0);}100%{box-shadow:0 0 0 0 rgba(255,0,85,0);}}
         @media(max-width:768px){.platform-btn{min-width:150px;padding:20px 25px;}.platform-btn .icon-img{width:72px;height:72px;}.platform-btn h2{font-size:10px;}#platform-selection h1{font-size:22px;}.bar-container{width:200px;height:24px;}.bar-text{font-size:18px;}#hud-coins-text{font-size:18px;}.hud-wave-text{font-size:18px;}.hud-timer-text{font-size:28px;}.brotato-card{width:130px;}.card-img-area{height:70px;}.card-img-area img{width:50px;height:50px;}.card-name{font-size:16px;}.shop-header{flex-wrap:wrap;gap:10px;justify-content:center;}.shop-coins-number{font-size:10px;}.card{width:100px;padding:8px;}.card img{width:48px;height:48px;}.card h3{font-size:16px;}}
+
+        #mode-selection{display:flex;background:radial-gradient(circle,#0f1f0f 0%,#080808 100%);}
+        @keyframes mpPulse{from{opacity:.4}to{opacity:1;}}
+        .mp-box{background:#161b22;border:2px solid #2a2e3d;border-radius:14px;padding:35px 38px;width:min(410px,90vw);text-align:center;}
+        .mp-inp{width:100%;padding:12px 15px;background:#0d1117;border:2px solid #2a2e3d;color:white;border-radius:8px;font-size:14px;margin-bottom:12px;font-family:inherit;box-sizing:border-box;outline:none;transition:border-color .2s;}
+        .mp-inp:focus{border-color:#f1c40f;}
+        .mp-prim{width:100%;padding:13px;background:linear-gradient(180deg,#f1c40f,#c8960f);color:#000;border:none;border-radius:8px;font-size:15px;font-weight:800;cursor:pointer;margin-bottom:10px;font-family:inherit;}
+        .mp-grn{width:100%;padding:13px;background:linear-gradient(180deg,#27ae60,#1e8449);color:white;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px;font-family:inherit;}
+        .mp-blu{width:100%;padding:13px;background:linear-gradient(180deg,#2980b9,#1a5276);color:white;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px;font-family:inherit;}
+        .mp-back{width:100%;padding:10px;background:transparent;color:#555;border:1px solid #2a2e3d;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;}
+        .mp-msg{font-size:12px;min-height:16px;margin-bottom:10px;}
+        #mp-p2-hud{display:none;position:fixed;top:20px;right:20px;pointer-events:none;z-index:6;}
     </style>
 
 
 
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 </head>
 <body>
     <div id="damage-overlay"></div><div id="poison-overlay"></div><div id="wave-announce">ONDA 1</div>
     <div id="boss-wave-indicator">⚔ DERROTE O BOSS PARA CONTINUAR ⚔</div>
+    <!-- ═══ MODE SELECTION ═══ -->
+    <div id="mode-selection" class="overlay">
+      <h1 style="font-size:36px;text-shadow:4px 4px #000,0 0 30px #f1c40f;margin-bottom:8px;">BROTATO</h1>
+      <p style="font-size:13px;color:#555;margin-bottom:46px;">Selecione o modo de jogo</p>
+      <div class="platform-container">
+        <div class="platform-btn" id="btn-solo"><div style="font-size:52px;margin-bottom:14px;">🎮</div><h2>SOLO</h2><p>Jogue sozinho<br>contra as ondas</p></div>
+        <div class="platform-btn" id="btn-multi"><div style="font-size:52px;margin-bottom:14px;">👥</div><h2>MULTIPLAYER</h2><p>2 jogadores online<br>contra as ondas</p></div>
+      </div>
+    </div>
+    <!-- ═══ MP LOGIN ═══ -->
+    <div id="mp-login" class="overlay" style="display:none;">
+      <div class="mp-box">
+        <div style="font-size:40px;margin-bottom:12px;">🎮</div>
+        <h2 style="font-size:20px;color:#f1c40f;margin-bottom:5px;">Multiplayer Online</h2>
+        <p style="font-size:11px;color:#555;margin-bottom:22px;">Conta criada automaticamente se nao existir</p>
+        <input id="mp-username" type="text" class="mp-inp" placeholder="Nome de usuario" maxlength="16" autocomplete="off">
+        <input id="mp-password" type="password" class="mp-inp" placeholder="Senha" maxlength="32">
+        <div id="mp-login-msg" class="mp-msg" style="color:#ef4444;"></div>
+        <button class="mp-prim" id="mp-login-btn">ENTRAR / CRIAR CONTA</button>
+        <button class="mp-back" id="mp-login-back">&#8592; Voltar</button>
+      </div>
+    </div>
+    <!-- ═══ MP LOBBY ═══ -->
+    <div id="mp-lobby" class="overlay" style="display:none;">
+      <div class="mp-box">
+        <div style="font-size:11px;color:#555;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Logado como</div>
+        <h2 id="mp-lobby-name" style="font-size:22px;color:#f1c40f;margin-bottom:28px;"></h2>
+        <button class="mp-grn" id="mp-create-btn">&#127968;&nbsp;&nbsp;CRIAR SALA</button>
+        <button class="mp-blu" id="mp-joinroom-btn">&#128279;&nbsp;&nbsp;ENTRAR EM SALA</button>
+        <button class="mp-back" id="mp-lobby-back">&#8592; Sair</button>
+      </div>
+    </div>
+    <!-- ═══ MP WAITING ═══ -->
+    <div id="mp-waiting" class="overlay" style="display:none;">
+      <div class="mp-box">
+        <div style="font-size:40px;margin-bottom:12px;">&#127968;</div>
+        <h2 style="font-size:18px;color:#f1c40f;margin-bottom:5px;">Sala Criada!</h2>
+        <p style="font-size:11px;color:#555;margin-bottom:18px;">Envie o codigo para seu amigo</p>
+        <div style="background:#0d1117;border:3px solid #f1c40f;border-radius:12px;padding:16px 28px;margin-bottom:22px;">
+          <div style="font-size:10px;color:#555;margin-bottom:6px;letter-spacing:3px;text-transform:uppercase;">Codigo da Sala</div>
+          <div id="mp-room-code" style="font-size:46px;font-weight:900;color:#f1c40f;letter-spacing:14px;"></div>
+        </div>
+        <div id="mp-wait-status" style="font-size:13px;color:#666;animation:mpPulse 1s infinite alternate;"></div>
+      </div>
+    </div>
+    <!-- ═══ MP JOIN ═══ -->
+    <div id="mp-joinscreen" class="overlay" style="display:none;">
+      <div class="mp-box">
+        <div style="font-size:40px;margin-bottom:12px;">&#128279;</div>
+        <h2 style="font-size:18px;color:#f1c40f;margin-bottom:18px;">Entrar em Sala</h2>
+        <input id="mp-join-code" type="text" class="mp-inp" placeholder="XXXX" maxlength="4" style="font-size:30px;font-weight:900;text-align:center;letter-spacing:10px;text-transform:uppercase;padding:16px;">
+        <div id="mp-join-msg" class="mp-msg" style="color:#ef4444;"></div>
+        <button class="mp-blu" id="mp-joinconfirm">ENTRAR NA SALA</button>
+        <button class="mp-back" id="mp-join-back">&#8592; Voltar</button>
+      </div>
+    </div>
+    <!-- P2 HUD -->
+    <div id="mp-p2-hud">
+      <div style="font-size:13px;color:#5dade2;font-weight:700;text-align:right;text-shadow:1px 1px #000;" id="mp-p2-name">P2</div>
+      <div style="width:110px;height:16px;background:#111;border:2px solid #000;margin-top:2px;position:relative;border-radius:4px;overflow:hidden;">
+        <div id="mp-p2-hp-fill" style="height:100%;background:linear-gradient(90deg,#2980b9,#3498db);width:100%;transition:width .15s;"></div>
+        <div id="mp-p2-hp-txt" style="position:absolute;top:0;left:0;width:100%;text-align:center;font-size:9px;line-height:16px;font-weight:bold;color:white;text-shadow:1px 1px #000;">—</div>
+      </div>
+    </div>
     <div id="platform-selection" class="overlay"><h1>BROTATO</h1><p class="subtitle">Escolha como voce quer jogar</p><div class="platform-container"><div class="platform-btn" id="btn-pc"><img class="icon-img" src="monitor.png" onerror="this.style.display='none'"><h2>COMPUTADOR</h2><p>Use WASD ou setas</p></div><div class="platform-btn" id="btn-mobile"><img class="icon-img" src="smartphone.png" onerror="this.style.display='none'"><h2>CELULAR</h2><p>Use o joystick virtual</p></div></div></div>
     <div id="char-selection" class="overlay" style="background:#1a1f2e;justify-content:flex-start;padding:0;overflow:hidden;">
       <div style="width:100%;padding:14px 24px 10px;background:#111318;border-bottom:2px solid #2a2e3d;flex-shrink:0;">
@@ -236,7 +314,7 @@ const dropKeys=['mat0','mat1','mat2','mat3'];
 function dropAleatorio(){return dropKeys[Math.floor(Math.random()*dropKeys.length)];}
 
 let moedas=0,onda=1,tempo=25,tempoMax=25,estado='SELECAO_PLATAFORMA',kills=0,screenShake=0,rerollCost=5;
-let arvores=[],killsSemArvore=0,limiteArvore=Math.floor(Math.random()*6)+5,killsSemEnemy7=0,melhorOnda=0;
+let arvores=[],killsSemArvore=0,enemyIdCnt=0,limiteArvore=Math.floor(Math.random()*6)+5,killsSemEnemy7=0,melhorOnda=0;
 
 // ─── Detecta se a onda atual é de boss (multiplo de 5) ───
 function isBossWave(){return onda%5===0;}
@@ -389,7 +467,7 @@ function gerarWeaponSelection(wType){
     });
 }
 
-function startGame(){document.getElementById('ui').style.display='flex';document.getElementById('top-center-hud').style.display='block';if(plataforma==='mobile')document.getElementById('mobile-controls').style.display='block';player.x=MAP_W/2;player.y=MAP_H/2;camX=player.x-canvas.width/2;camY=player.y-canvas.height/2;estado='JOGANDO';anunciarOnda();iniciarOnda();}
+function startGame(){document.getElementById('ui').style.display='flex';document.getElementById('top-center-hud').style.display='block';if(plataforma==='mobile')document.getElementById('mobile-controls').style.display='block';player.x=MAP_W/2;player.y=MAP_H/2;camX=player.x-canvas.width/2;camY=player.y-canvas.height/2;estado='JOGANDO';anunciarOnda();iniciarOnda();if(typeof mpMode!='undefined'&&mpMode)mpStartSync();}
 
 document.getElementById('btn-go').onclick=()=>proximaOnda();
 document.getElementById('btn-reroll').onclick=()=>{if(moedas>=rerollCost){moedas-=rerollCost;rerollCost=Math.min(rerollCost+2,30);document.getElementById('reroll-cost-val').innerText=rerollCost;gerarItensLoja();renderizarLoja();}};
@@ -452,10 +530,10 @@ function gerarBorda(t){
 }
 function spawnTipo(tipo){const s=calcStats(tipo,onda),p=gerarBorda(s.tam);
     xMarkers.push({x:p.x,y:p.y,vida:1.0,timer:40});
-    criarExplosao(p.x,p.y,tiposInimigos[tipo].cor,8,'spawn');inimigos.push({x:p.x,y:p.y,tipo,nome:s.nome,img:assets[s.img],tam:s.tam,cor:s.cor,corBorda:s.corBorda,hp:s.hp,maxHp:s.maxHp,vel:s.vel,dano:s.dano,drops:s.drops,veneno:s.veneno,especial:s.especial,isTitan:s.isTitan||false,animFrame:0,animTimer:0,scale:1,hitFlash:0,spawnAnim:1});}
-function spawnEnemy7Especial(x,y){killsSemEnemy7=0;const s=calcStats('nivel2',onda);criarExplosao(x,y,'#9b59b6',15,'spawn');criarExplosao(x,y,'#FFD700',10,'ouro');inimigos.push({x,y,tipo:'nivel2',nome:s.nome,img:assets[s.img],tam:s.tam,cor:s.cor,corBorda:s.corBorda,hp:s.hp,maxHp:s.maxHp,vel:s.vel,dano:s.dano,drops:8,veneno:s.veneno,especial:true,isTitan:false,animFrame:0,animTimer:0,scale:1,hitFlash:0,spawnAnim:1});screenShake=8;textosFlutuantes.push(new TextoFlutuante(x,y-50,'Morcego Dourado!','#FFD700',20));}
+    criarExplosao(p.x,p.y,tiposInimigos[tipo].cor,8,'spawn');inimigos.push({x:p.x,y:p.y,tipo,id:++enemyIdCnt,nome:s.nome,img:assets[s.img],tam:s.tam,cor:s.cor,corBorda:s.corBorda,hp:s.hp,maxHp:s.maxHp,vel:s.vel,dano:s.dano,drops:s.drops,veneno:s.veneno,especial:s.especial,isTitan:s.isTitan||false,animFrame:0,animTimer:0,scale:1,hitFlash:0,spawnAnim:1});}
+function spawnEnemy7Especial(x,y){killsSemEnemy7=0;const s=calcStats('nivel2',onda);criarExplosao(x,y,'#9b59b6',15,'spawn');criarExplosao(x,y,'#FFD700',10,'ouro');inimigos.push({x,y,tipo:'nivel2',id:++enemyIdCnt,nome:s.nome,img:assets[s.img],tam:s.tam,cor:s.cor,corBorda:s.corBorda,hp:s.hp,maxHp:s.maxHp,vel:s.vel,dano:s.dano,drops:8,veneno:s.veneno,especial:true,isTitan:false,animFrame:0,animTimer:0,scale:1,hitFlash:0,spawnAnim:1});screenShake=8;textosFlutuantes.push(new TextoFlutuante(x,y-50,'Morcego Dourado!','#FFD700',20));}
 
-function spawnInimigo(){const c=Math.random();let t;
+function spawnInimigo(){if(typeof mpMode!="undefined"&&mpMode&&!mpIsHost)return;const c=Math.random();let t;
     if(onda<=1)t='nivel1';
     else if(onda<=2)t=c<.6?'nivel1':'nivel3';
     else if(onda<=3)t=c<.4?'nivel1':c<.7?'nivel3':'nivel4';
@@ -474,11 +552,11 @@ function spawnInimigo(){const c=Math.random();let t;
     spawnTipo(t);
 }
 
-function spawnBoss(){if(bossSpawnado)return;bossSpawnado=true;screenShake=20;limparIntervalos();
+function spawnBoss(){if(typeof mpMode!="undefined"&&mpMode&&!mpIsHost)return;if(bossSpawnado)return;bossSpawnado=true;screenShake=20;limparIntervalos();
     const bossKey=onda%2===0?'boss1':'boss';
     const s=calcStats('boss',onda),p=gerarBorda(120);
     const bImg=assets[bossKey];
-    inimigos.push({x:p.x,y:p.y,tipo:'boss',boss:true,nome:s.nome,img:bImg,tam:Math.min(120+onda*2,200),cor:s.cor,corBorda:s.corBorda,hp:s.hp,maxHp:s.maxHp,vel:s.vel,dano:s.dano,drops:s.drops,veneno:onda>=15,isTitan:false,animFrame:0,animTimer:0,scale:1,hitFlash:0,spawnAnim:1});
+    inimigos.push({x:p.x,y:p.y,tipo:'boss',boss:true,id:++enemyIdCnt,nome:s.nome,img:bImg,tam:Math.min(120+onda*2,200),cor:s.cor,corBorda:s.corBorda,hp:s.hp,maxHp:s.maxHp,vel:s.vel,dano:s.dano,drops:s.drops,veneno:onda>=15,isTitan:false,animFrame:0,animTimer:0,scale:1,hitFlash:0,spawnAnim:1});
     document.getElementById('boss-bar').style.display='block';let bt='BOSS - Onda '+onda;if(onda>=50)bt='BOSS DIVINO';else if(onda>=30)bt='BOSS LENDARIO';else if(onda>=20)bt='MEGA BOSS';else if(onda>=10)bt='BOSS HARDCORE';document.getElementById('boss-name').innerText=bt;criarExplosao(p.x,p.y,'#8e44ad',30,'spawn');if(onda>=10){const ex=Math.min(Math.floor(onda/5),8);for(let i=0;i<ex;i++)setTimeout(()=>spawnTipo('nivel9'),i*500);}
     // Mensagem de boss spawnou
     textosFlutuantes.push(new TextoFlutuante(MAP_W/2,MAP_H/2-100,'⚔ BOSS APARECEU! ⚔','#ff0055',28));
@@ -500,7 +578,7 @@ function proximaOnda(){
     estado='JOGANDO';
     document.getElementById('shop').style.display='none';
     document.getElementById('top-center-hud').style.display='block';
-    document.getElementById('hud-timer-display').style.display='block';
+    document.getElementById('hud-timer-display').style.display='block';{const _bg=document.getElementById('btn-go');if(_bg){_bg.disabled=false;_bg.style.opacity='1';_bg.textContent='PROXIMA ONDA';}}
     inimigos.length=0;balas.length=0;arvores.length=0;
     player.x=MAP_W/2;player.y=MAP_H/2;
     itensLojaAtual=[];curaComprada=false;
@@ -543,7 +621,7 @@ function update(){
             a.rot=Math.atan2(alvo.y-a.curY,alvo.x-a.curX);
             if(now-a.last>a.fr){
                 const df=a.dano*player.danoMult;
-                if(a.type==='melee'){a.offset=50;if(at==='en'){alvo.hp-=df;alvo.hitFlash=1;alvo.scale=1.2;criarExplosao(alvo.x,alvo.y,'#fff',5,'hit');textosFlutuantes.push(new TextoFlutuante(alvo.x,alvo.y-30,'-'+Math.floor(df),'#ff6b6b',18));}else destruirArvore(alvo,alvo._i);}
+                if(a.type==='melee'){a.offset=50;if(at==='en'){if(typeof mpMode!='undefined'&&mpMode&&!mpIsHost)mpSendDmg(alvo.id,df);else alvo.hp-=df;alvo.hitFlash=1;alvo.scale=1.2;criarExplosao(alvo.x,alvo.y,'#fff',5,'hit');textosFlutuantes.push(new TextoFlutuante(alvo.x,alvo.y-30,'-'+Math.floor(df),'#ff6b6b',18));}else destruirArvore(alvo,alvo._i);}
                 else{
                     if(at==='arv'){criarExplosao(a.curX,a.curY,'#f39c12',3,'hit');destruirArvore(alvo,alvo._i);}
                     else{
@@ -558,7 +636,7 @@ function update(){
         a.offset=(a.offset||0)*.75;
     }
 
-    for(let i=balas.length-1;i>=0;i--){const b=balas[i];b.trail.push({x:b.x,y:b.y,vida:1});if(b.trail.length>8)b.trail.shift();b.trail.forEach(t=>t.vida-=.15);b.x+=b.vx;b.y+=b.vy;b.vida--;if(b.vida<=0){balas.splice(i,1);continue;}let rm=false;for(let j=arvores.length-1;j>=0;j--){const t=arvores[j];if(t.spawnAnim>0)continue;if(Math.hypot(b.x-t.x,b.y-t.y)<t.tam/2+5){destruirArvore(t,j);balas.splice(i,1);rm=true;break;}}if(rm)continue;for(let j=inimigos.length-1;j>=0;j--){const e=inimigos[j];if(Math.hypot(b.x-e.x,b.y-e.y)<e.tam/2){e.hp-=b.dano;e.hitFlash=1;e.scale=1.15;criarExplosao(b.x,b.y,'#fff',8,'hit');textosFlutuantes.push(new TextoFlutuante(e.x,e.y-30,'-'+Math.floor(b.dano),'#ff6b6b',18));balas.splice(i,1);break;}}}
+    for(let i=balas.length-1;i>=0;i--){const b=balas[i];b.trail.push({x:b.x,y:b.y,vida:1});if(b.trail.length>8)b.trail.shift();b.trail.forEach(t=>t.vida-=.15);b.x+=b.vx;b.y+=b.vy;b.vida--;if(b.vida<=0){balas.splice(i,1);continue;}let rm=false;for(let j=arvores.length-1;j>=0;j--){const t=arvores[j];if(t.spawnAnim>0)continue;if(Math.hypot(b.x-t.x,b.y-t.y)<t.tam/2+5){destruirArvore(t,j);balas.splice(i,1);rm=true;break;}}if(rm)continue;for(let j=inimigos.length-1;j>=0;j--){const e=inimigos[j];if(Math.hypot(b.x-e.x,b.y-e.y)<e.tam/2){if(typeof mpMode!='undefined'&&mpMode&&!mpIsHost)mpSendDmg(e.id,b.dano);else e.hp-=b.dano;e.hitFlash=1;e.scale=1.15;criarExplosao(b.x,b.y,'#fff',8,'hit');textosFlutuantes.push(new TextoFlutuante(e.x,e.y-30,'-'+Math.floor(b.dano),'#ff6b6b',18));balas.splice(i,1);break;}}}
 
     arvores.forEach(t=>{if(t.spawnAnim>0)t.spawnAnim-=.03;});
 
@@ -571,7 +649,7 @@ function update(){
             // Boss morreu → abre loja
             if(e.boss){document.getElementById('boss-bar').style.display='none';setTimeout(()=>abrirLoja(),500);}
             inimigos.splice(i,1);continue;}
-        const ang=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(ang)*e.vel;e.y+=Math.sin(ang)*e.vel;
+        if(typeof mpMode=='undefined'||!mpMode||mpIsHost){const ang=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(ang)*e.vel;e.y+=Math.sin(ang)*e.vel;}else if(e.targetX!==undefined){e.x+=(e.targetX-e.x)*.2;e.y+=(e.targetY-e.y)*.2;}
         if(e.isTitan){if(Math.random()>.75)particulas.push(new Particula(e.x+(Math.random()-.5)*e.tam,e.y+(Math.random()-.5)*e.tam,'#ff0055','titan'));}
         if(e.veneno&&Math.random()>.9)particulas.push(new Particula(e.x+(Math.random()-.5)*e.tam,e.y+(Math.random()-.5)*e.tam,'#00ff00','veneno'));
         if(e.especial&&!e.isTitan&&Math.random()>.85)particulas.push(new Particula(e.x+(Math.random()-.5)*e.tam,e.y+(Math.random()-.5)*e.tam,'#FFD700','ouro'));
@@ -583,7 +661,7 @@ function update(){
         }
     }
 
-    for(let i=dropsNoChao.length-1;i>=0;i--){const m=dropsNoChao[i];m.scale=Math.min(1,(m.scale||0)+.1);m.rotation=(m.rotation||0)+.05;const d=Math.hypot(player.x-m.x,player.y-m.y);if(d<180){m.x+=(player.x-m.x)*.12;m.y+=(player.y-m.y)*.12;}if(d<30){moedas+=(m.valor||1);criarExplosao(m.x,m.y,'#2ecc71',5,'moeda');textosFlutuantes.push(new TextoFlutuante(m.x,m.y-20,'+'+(m.valor||1),'#2ecc71',14));dropsNoChao.splice(i,1);atualizarMoedas();}}
+    for(let i=dropsNoChao.length-1;i>=0;i--){const m=dropsNoChao[i];m.scale=Math.min(1,(m.scale||0)+.1);m.rotation=(m.rotation||0)+.05;const d=Math.hypot(player.x-m.x,player.y-m.y);if(d<180){m.x+=(player.x-m.x)*.12;m.y+=(player.y-m.y)*.12;}if(d<30){if(typeof mpMode!='undefined'&&mpMode&&!mpIsHost)mpSendCoin(m.valor||1);else{moedas+=(m.valor||1);atualizarMoedas();}criarExplosao(m.x,m.y,'#2ecc71',5,'moeda');textosFlutuantes.push(new TextoFlutuante(m.x,m.y-20,'+'+(m.valor||1),'#2ecc71',14));dropsNoChao.splice(i,1);}}
     for(let i=particulas.length-1;i>=0;i--)if(!particulas[i].update())particulas.splice(i,1);
     for(let i=textosFlutuantes.length-1;i>=0;i--)if(!textosFlutuantes[i].update())textosFlutuantes.splice(i,1);
     let boss=null;for(const e of inimigos)if(e.boss){boss=e;break;}
@@ -685,10 +763,230 @@ function draw(){
     inimigos.forEach(e=>desenharInimigo(e));
     balas.forEach(b=>{b.trail.forEach(t=>{if(t.vida>0){ctx.globalAlpha=t.vida*.5;ctx.fillStyle='#f39c12';ctx.beginPath();ctx.arc(t.x,t.y,4*t.vida,0,Math.PI*2);ctx.fill();}});ctx.globalAlpha=1;ctx.fillStyle='#f39c12';ctx.beginPath();ctx.arc(b.x,b.y,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,3,0,Math.PI*2);ctx.fill();});
     if(estado==='JOGANDO'||estado==='LOJA')desenharPlayer();
+    if(typeof mpMode!='undefined'&&mpMode&&remotePlayer.visible)desenharRemotePlayer();
     player.armas.forEach(a=>desenharArma(a));
     textosFlutuantes.forEach(t=>t.draw());
     ctx.restore();
     update();requestAnimationFrame(draw);
+}
+
+
+// ════════════════════════════════════════════════════════════════════
+// MULTIPLAYER — Firebase Realtime Database
+// ════════════════════════════════════════════════════════════════════
+const _fbCfg={apiKey:"AIzaSyBwo7E16d11As9YT7NqePhwODdVoFNtd8k",authDomain:"brotato-b0322.firebaseapp.com",databaseURL:"https://brotato-b0322-default-rtdb.firebaseio.com",projectId:"brotato-b0322",storageBucket:"brotato-b0322.firebasestorage.app",messagingSenderId:"81987206824",appId:"1:81987206824:web:0db5d8dee69456333b4c9d"};
+let _db=null;
+try{firebase.initializeApp(_fbCfg);_db=firebase.database();}catch(e){console.warn('Firebase:',e.message);}
+
+let mpMode=false,mpIsHost=false,mpRoomId=null,mpMyName=null,mpOpName=null,mpSyncId=null;
+const remotePlayer={x:MAP_W/2,y:MAP_H/2,hp:15,max:15,imgKey:'player',visible:false,name:'P2'};
+
+// ── Screen router ──
+function mpGoTo(id){
+    ['mode-selection','platform-selection','mp-login','mp-lobby','mp-waiting','mp-joinscreen','char-selection','weapon-selection','shop','game-over'].forEach(s=>{
+        const el=document.getElementById(s);if(el)el.style.display='none';
+    });
+    const t=document.getElementById(id);if(t)t.style.display='flex';
+}
+
+// ── Mode buttons ──
+document.getElementById('btn-solo').onclick=()=>{mpMode=false;mpGoTo('platform-selection');};
+document.getElementById('btn-multi').onclick=()=>mpGoTo('mp-login');
+document.getElementById('mp-login-back').onclick=()=>mpGoTo('mode-selection');
+document.getElementById('mp-lobby-back').onclick=()=>mpGoTo('mode-selection');
+document.getElementById('mp-join-back').onclick=()=>mpGoTo('mp-lobby');
+
+// Override platform buttons to use mpGoTo
+document.getElementById('btn-pc').onclick=()=>{plataforma='pc';mpGoTo('char-selection');};
+document.getElementById('btn-mobile').onclick=()=>{plataforma='mobile';mpGoTo('char-selection');};
+
+// ── Login ──
+async function mpDoLogin(){
+    if(!_db){document.getElementById('mp-login-msg').textContent='Firebase nao conectado';return;}
+    const name=(document.getElementById('mp-username').value||'').trim().replace(/[^a-zA-Z0-9_]/g,'');
+    const pass=document.getElementById('mp-password').value||'';
+    const msg=document.getElementById('mp-login-msg');
+    if(name.length<2){msg.textContent='Nome precisa ter ao menos 2 caracteres';return;}
+    if(pass.length<3){msg.textContent='Senha precisa ter ao menos 3 caracteres';return;}
+    msg.textContent='Conectando...';msg.style.color='#888';
+    try{
+        const snap=await _db.ref('users/'+name).once('value');
+        if(!snap.exists()){
+            await _db.ref('users/'+name).set({pw:pass,at:Date.now()});
+            mpMyName=name;document.getElementById('mp-lobby-name').textContent=name;msg.textContent='';mpGoTo('mp-lobby');
+        } else {
+            if(snap.val().pw===pass){mpMyName=name;document.getElementById('mp-lobby-name').textContent=name;msg.textContent='';mpGoTo('mp-lobby');}
+            else{msg.textContent='Senha incorreta';msg.style.color='#ef4444';}
+        }
+    }catch(e){msg.textContent='Erro: '+e.message;msg.style.color='#ef4444';}
+}
+document.getElementById('mp-login-btn').onclick=mpDoLogin;
+document.getElementById('mp-password').addEventListener('keydown',ev=>{if(ev.key==='Enter')mpDoLogin();});
+
+// ── Create Room ──
+document.getElementById('mp-create-btn').onclick=async()=>{
+    if(!_db)return;
+    const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code='';for(let i=0;i<4;i++)code+=chars[Math.floor(Math.random()*chars.length)];
+    mpRoomId=code;mpIsHost=true;mpMode=true;
+    try{
+        await _db.ref('rooms/'+code).set({host:mpMyName,guest:null,status:'waiting',ts:Date.now()});
+        _db.ref('rooms/'+code).onDisconnect().remove();
+        document.getElementById('mp-room-code').textContent=code;
+        document.getElementById('mp-wait-status').textContent='⏳ Aguardando jogador 2...';
+        mpGoTo('mp-waiting');
+        _db.ref('rooms/'+code+'/guest').on('value',snap=>{
+            const g=snap.val();
+            if(g&&g!==null&&g!=='null'){
+                mpOpName=g;
+                document.getElementById('mp-wait-status').textContent='✅ '+g+' entrou! Iniciando...';
+                _db.ref('rooms/'+code+'/guest').off();
+                setTimeout(()=>{plataforma='pc';mpGoTo('char-selection');},1600);
+            }
+        });
+    }catch(e){alert('Erro ao criar sala: '+e.message);}
+};
+
+// ── Join Room ──
+document.getElementById('mp-joinroom-btn').onclick=()=>mpGoTo('mp-joinscreen');
+async function mpDoJoin(){
+    if(!_db)return;
+    const code=(document.getElementById('mp-join-code').value||'').trim().toUpperCase();
+    const msg=document.getElementById('mp-join-msg');
+    if(code.length<2){msg.textContent='Digite o codigo da sala';return;}
+    msg.textContent='Procurando...';msg.style.color='#888';
+    try{
+        const snap=await _db.ref('rooms/'+code).once('value');
+        if(!snap.exists()){msg.textContent='Sala nao encontrada';msg.style.color='#ef4444';return;}
+        const r=snap.val();
+        if(r.guest&&r.guest!==null){msg.textContent='Sala cheia';msg.style.color='#ef4444';return;}
+        mpRoomId=code;mpIsHost=false;mpMode=true;mpOpName=r.host;
+        await _db.ref('rooms/'+code+'/guest').set(mpMyName);
+        _db.ref('rooms/'+code+'/guest').onDisconnect().set(null);
+        msg.textContent='';plataforma='pc';mpGoTo('char-selection');
+    }catch(e){msg.textContent='Erro: '+e.message;msg.style.color='#ef4444';}
+}
+document.getElementById('mp-joinconfirm').onclick=mpDoJoin;
+document.getElementById('mp-join-code').addEventListener('keydown',ev=>{if(ev.key==='Enter')mpDoJoin();});
+document.getElementById('mp-join-code').addEventListener('input',ev=>{ev.target.value=ev.target.value.toUpperCase();});
+
+// ── Guest sends damage/coin events to host ──
+function mpSendDmg(eid,dano){
+    if(!_db||!mpRoomId)return;
+    _db.ref('rooms/'+mpRoomId+'/ev').push({t:'d',id:eid,v:Math.round(dano*10)/10,ts:Date.now()});
+}
+function mpSendCoin(valor){
+    if(!_db||!mpRoomId)return;
+    moedas+=valor;atualizarMoedas();
+    _db.ref('rooms/'+mpRoomId+'/ev').push({t:'c',v:valor,ts:Date.now()});
+}
+
+// ── Override PROXIMA ONDA for sync ──
+const _btnGo=document.getElementById('btn-go');
+_btnGo.addEventListener('click',function mpGoClick(e){
+    if(!mpMode)return;
+    e.stopImmediatePropagation();
+    if(!mpIsHost){
+        if(_db)_db.ref('rooms/'+mpRoomId+'/guestReady').set(true);
+        _btnGo.textContent='Aguardando host...';_btnGo.style.opacity='.5';_btnGo.disabled=true;
+        return;
+    }
+    // Host: trigger next wave for both
+    if(_db)_db.ref('rooms/'+mpRoomId+'/game').update({nw:Date.now(),shopOpen:false});
+    proximaOnda();
+},true);
+
+// ── Start Sync ──
+function mpStartSync(){
+    if(!_db||!mpRoomId){console.warn('mpStartSync: no db/room');return;}
+    document.getElementById('mp-p2-hud').style.display='block';
+    document.getElementById('mp-p2-name').textContent=mpOpName||'P2';
+    // Periodic write
+    mpSyncId=setInterval(()=>{
+        if(!mpRoomId)return;
+        const mk=mpIsHost?'p1':'p2';
+        try{_db.ref('rooms/'+mpRoomId+'/'+mk).set({x:Math.round(player.x),y:Math.round(player.y),hp:Math.round(player.hp*10)/10,max:player.max,imgKey:player.imgKey||'player',nm:mpMyName,ok:1});}catch(e){}
+        if(mpIsHost&&(estado==='JOGANDO'||estado==='LOJA')){
+            try{
+                const en=inimigos.map(e=>({x:Math.round(e.x),y:Math.round(e.y),hp:Math.round(e.hp*10)/10,mhp:e.maxHp,tp:e.tipo,id:e.id,tm:e.tam,b:e.boss?1:0,it:e.isTitan?1:0}));
+                const dr=dropsNoChao.map(d=>({x:Math.round(d.x),y:Math.round(d.y),v:d.valor||1,k:d.imgKey||'mat0',id:d.id||0}));
+                _db.ref('rooms/'+mpRoomId+'/game').set({w:onda,tm:tempo,c:moedas,bs:bossSpawnado?1:0,st:estado,en:JSON.stringify(en),dr:JSON.stringify(dr)});
+            }catch(e){}
+        }
+    },170);
+    // Listen to remote player
+    const opKey=mpIsHost?'p2':'p1';
+    _db.ref('rooms/'+mpRoomId+'/'+opKey).on('value',snap=>{
+        const s=snap.val();if(!s||!s.ok)return;
+        remotePlayer.x=s.x;remotePlayer.y=s.y;remotePlayer.hp=s.hp;remotePlayer.max=s.max;
+        remotePlayer.imgKey=s.imgKey;remotePlayer.name=s.nm||mpOpName||'P2';remotePlayer.visible=true;
+        const fill=document.getElementById('mp-p2-hp-fill');const txt=document.getElementById('mp-p2-hp-txt');
+        if(fill)fill.style.width=Math.max(0,s.hp/s.max*100)+'%';
+        if(txt)txt.textContent=Math.ceil(Math.max(0,s.hp))+'/'+s.max;
+    });
+    // Guest: listens to host game state
+    if(!mpIsHost){
+        _db.ref('rooms/'+mpRoomId+'/game').on('value',snap=>{
+            const g=snap.val();if(!g)return;
+            if(typeof g.w==='number')onda=g.w;
+            if(typeof g.tm==='number')tempo=g.tm;
+            if(typeof g.c==='number'){moedas=g.c;atualizarMoedas();}
+            if(typeof g.bs==='number')bossSpawnado=g.bs===1;
+            // Shop sync
+            if(g.st==='LOJA'&&estado==='JOGANDO')setTimeout(()=>{if(estado==='JOGANDO')abrirLoja();},200);
+            // Next wave trigger from host
+            if(g.nw&&estado==='LOJA'){
+                _db.ref('rooms/'+mpRoomId+'/game').update({nw:null});
+                proximaOnda();
+            }
+            // Sync enemies
+            if(g.en){try{
+                const he=JSON.parse(g.en);
+                for(let i=inimigos.length-1;i>=0;i--){if(!he.find(h=>h.id===inimigos[i].id))inimigos.splice(i,1);}
+                he.forEach(ed=>{
+                    const ex=inimigos.find(en=>en.id===ed.id);
+                    if(ex){ex.targetX=ed.x;ex.targetY=ed.y;ex.hp=ed.hp;ex.maxHp=ed.mhp;}
+                    else{
+                        const tp=tiposInimigos[ed.tp]||tiposInimigos.nivel1;
+                        inimigos.push({x:ed.x,y:ed.y,targetX:ed.x,targetY:ed.y,tipo:ed.tp,id:ed.id,tam:ed.tm||tp.tam,nome:tp.nome,img:assets[tp.img],cor:tp.cor,corBorda:tp.corBorda,hp:ed.hp,maxHp:ed.mhp,vel:Math.min(tp.velBase+onda*.03,6),dano:tp.dano*(1+(onda-1)*.1),drops:tp.drops,veneno:tp.veneno||false,especial:tp.especial||false,isTitan:ed.it===1,boss:ed.b===1,animFrame:0,animTimer:0,scale:1,hitFlash:0,spawnAnim:0});
+                    }
+                });
+            }catch(e){}}
+            // Sync drops
+            if(g.dr){try{
+                const hd=JSON.parse(g.dr);
+                dropsNoChao.length=0;
+                hd.forEach(d=>dropsNoChao.push({x:d.x,y:d.y,valor:d.v||1,imgKey:d.k||'mat0',id:d.id,scale:1,rotation:Math.random()*Math.PI*2}));
+            }catch(e){}}
+            if(!isBossWave())document.getElementById('hud-timer-display').innerText=Math.max(0,tempo);
+        });
+    }
+    // Host: process guest events
+    if(mpIsHost){
+        _db.ref('rooms/'+mpRoomId+'/ev').on('child_added',snap=>{
+            const ev=snap.val();if(!ev){snap.ref.remove();return;}
+            snap.ref.remove();
+            if(ev.t==='d'){const e=inimigos.find(en=>en.id===ev.id);if(e){e.hp-=ev.v;if(e.hp<0)e.hp=0;e.hitFlash=1;criarExplosao(e.x,e.y,'#fff',3,'hit');}}
+            if(ev.t==='c'){moedas+=ev.v;atualizarMoedas();}
+        });
+    }
+}
+
+// ── Draw remote player ──
+function desenharRemotePlayer(){
+    const img=assets[remotePlayer.imgKey];
+    ctx.save();ctx.translate(remotePlayer.x,remotePlayer.y);
+    ctx.save();ctx.globalAlpha=.18;ctx.fillStyle='#3498db';ctx.beginPath();ctx.arc(0,0,34,0,Math.PI*2);ctx.fill();ctx.restore();
+    if(img&&img.complete&&img.naturalWidth>0){ctx.drawImage(img,-30,-30,60,60);}
+    else{ctx.fillStyle='#3498db';ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#1a6eb5';ctx.lineWidth=3;ctx.stroke();}
+    ctx.font='bold 13px '+GAME_FONT;ctx.textAlign='center';
+    ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.fillStyle='#5dade2';
+    ctx.strokeText(remotePlayer.name,0,-37);ctx.fillText(remotePlayer.name,0,-37);
+    const bw=52;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(-bw/2,-55,bw,8);
+    const hp=Math.max(0,remotePlayer.hp/remotePlayer.max);
+    ctx.fillStyle=hp>.5?'#2ecc71':hp>.25?'#f39c12':'#e74c3c';
+    ctx.fillRect(-bw/2,-55,bw*hp,8);
+    ctx.restore();
 }
 
 // ─── Timer principal ───
@@ -696,11 +994,11 @@ function draw(){
 // Ondas de BOSS (multiplo de 5): sem timer → só abre a loja quando o boss morrer
 setInterval(()=>{
     if(estado==='JOGANDO'){
+        if(typeof mpMode!='undefined'&&mpMode&&!mpIsHost)return;
         if(!isBossWave()){
             if(tempo>0) tempo--;
-            else abrirLoja(); // Fim da onda normal: abre loja direto
+            else abrirLoja();
         }
-        // Em boss waves, nada acontece aqui — a loja só abre quando o boss morrer
     }
 },1000);
 
